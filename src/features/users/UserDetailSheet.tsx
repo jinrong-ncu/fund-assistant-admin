@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '@/services/admin-api';
 import type { UserRow, UserDetails, TransactionRow } from '@/types';
@@ -48,6 +48,11 @@ interface UserDetailSheetProps {
 export function UserDetailSheet({ user, open, onOpenChange }: UserDetailSheetProps) {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('holdings');
+  const [watchlistGroupId, setWatchlistGroupId] = useState('all');
+
+  useEffect(() => {
+    setWatchlistGroupId('all');
+  }, [user?.openid]);
 
   // Edit transaction state
   const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
@@ -56,7 +61,7 @@ export function UserDetailSheet({ user, open, onOpenChange }: UserDetailSheetPro
   // Recalculate holding state
   const [recalcFundCode, setRecalcFundCode] = useState<string | null>(null);
 
-  // Fetch user details using adminApi.userDetails (which concurrently calls /holdings, /watchlist, /transactions, /feedback)
+  // Fetch the user's portfolio resources and their independent group lists.
   const {
     data: details,
     isLoading,
@@ -108,6 +113,19 @@ export function UserDetailSheet({ user, open, onOpenChange }: UserDetailSheetPro
   // Calculate total holding market value
   const totalMarketValue =
     details?.holdings?.reduce((sum, h) => sum + (Number(h.current_value) || 0), 0) ?? 0;
+  const selectedWatchlistGroupId =
+    watchlistGroupId === 'all' || details?.watchlistGroups.some((group) => group.id === watchlistGroupId)
+      ? watchlistGroupId
+      : 'all';
+  const visibleWatchlist =
+    selectedWatchlistGroupId === 'all'
+      ? details?.watchlist
+      : details?.watchlist.filter(
+          (item) => (item.group_id || 'default-group') === selectedWatchlistGroupId
+        );
+  const watchlistGroupNames = new Map(
+    details?.watchlistGroups.map((group) => [group.id, group.name]) || []
+  );
 
   return (
     <>
@@ -405,10 +423,31 @@ export function UserDetailSheet({ user, open, onOpenChange }: UserDetailSheetPro
                   </TabsContent>
 
                   {/* Watchlist Tab */}
-                  <TabsContent value="watchlist" className="m-0">
-                    {details?.watchlist?.length === 0 ? (
+                  <TabsContent value="watchlist" className="m-0 space-y-3">
+                    <div className="flex flex-wrap gap-2" aria-label="清单分组">
+                      {[
+                        { id: 'all', name: '全部' },
+                        ...(details?.watchlistGroups || []),
+                      ].map((group) => (
+                        <Button
+                          key={group.id}
+                          type="button"
+                          size="sm"
+                          variant={selectedWatchlistGroupId === group.id ? 'default' : 'outline'}
+                          className="h-7 rounded-full px-3 text-xs"
+                          onClick={() => setWatchlistGroupId(group.id)}
+                        >
+                          {group.name} ({group.id === 'all'
+                            ? details?.watchlist.length || 0
+                            : details?.watchlist.filter(
+                                (item) => (item.group_id || 'default-group') === group.id
+                              ).length || 0})
+                        </Button>
+                      ))}
+                    </div>
+                    {visibleWatchlist?.length === 0 ? (
                       <div className="text-center py-16 text-xs text-muted-foreground rounded-lg border border-dashed border-border bg-card/40">
-                        自选清单为空
+                        {selectedWatchlistGroupId === 'all' ? '自选清单为空' : '该分组暂无自选标的'}
                       </div>
                     ) : (
                       <div className="rounded-lg border border-border bg-card overflow-hidden shadow-xs">
@@ -417,15 +456,19 @@ export function UserDetailSheet({ user, open, onOpenChange }: UserDetailSheetPro
                             <tr>
                               <th className="p-3 text-left font-semibold">自选标的名称</th>
                               <th className="p-3 text-left font-semibold">基金代码</th>
+                              <th className="p-3 text-left font-semibold">分组</th>
                               <th className="p-3 text-left font-semibold">标的类型</th>
                               <th className="p-3 text-right font-semibold">添加关注时间</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border">
-                            {details?.watchlist?.map((w) => (
+                            {visibleWatchlist?.map((w) => (
                               <tr key={w.fund_code} className="hover:bg-muted/50 transition-colors">
                                 <td className="p-3 font-semibold text-foreground">{w.fund_name}</td>
                                 <td className="p-3 font-mono text-muted-foreground">{w.fund_code}</td>
+                                <td className="p-3 text-muted-foreground">
+                                  {watchlistGroupNames.get(w.group_id || 'default-group') || w.group_id || '默认'}
+                                </td>
                                 <td className="p-3">
                                   <Badge variant="outline" className="text-[10px] font-normal">
                                     {w.fund_type || '开放式基金'}

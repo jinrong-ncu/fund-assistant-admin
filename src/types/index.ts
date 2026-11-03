@@ -78,6 +78,7 @@ export type WatchlistRow = {
   fund_code: string;
   fund_name: string;
   fund_type?: string;
+  group_id?: string | null;
   created_at?: string;
 };
 
@@ -239,6 +240,7 @@ export type AdminMarketConfig = {
 export type UserDetails = {
   holdings: HoldingRow[];
   groups: { id: string; name: string; created_at: string | null }[];
+  watchlistGroups: { id: string; name: string }[];
   watchlist: WatchlistRow[];
   transactions: TransactionRow[];
   feedback: FeedbackRow[];
