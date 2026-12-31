@@ -46,3 +46,7 @@ pnpm build
 ```
 
 生产站点使用 Hash 路由，不需要额外配置页面重写规则。
+
+## 订阅消息
+
+运营中心的 /operations/reminders 使用 Next.js rewrite 将 /api/admin/reminders 转发到 fund-assistant 仓库的 Vercel API。当前以 next.config.ts 的 BACKEND_API_URL 和管理员 Bearer JWT 为准。需先应用 reminder_delivery 与 nav_observations 并按后端 docs/features/admin-operations.md 设置调度。config:write 可查看统计和配置任务；用户、发送明细、测试和重试还需要 users:read、portfolio:read。测试会实际发出一条通知并占用当日名额。

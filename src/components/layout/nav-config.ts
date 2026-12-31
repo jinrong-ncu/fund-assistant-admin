@@ -1,4 +1,5 @@
 import {
+  Bell,
   LayoutDashboard,
   Users,
   MessageSquare,
@@ -54,6 +55,11 @@ export const navigationGroups: NavGroup[] = [
   {
     group: '运营中心',
     items: [
+      {
+        title: '订阅消息',
+        href: '/operations/reminders',
+        icon: Bell,
+      },
       {
         title: '热门内容',
         href: '/operations/hot-funds',

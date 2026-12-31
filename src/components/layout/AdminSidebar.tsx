@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@/features/auth/AuthContext';
 import { navigationGroups } from './nav-config';
 import { cn } from '@/lib/utils';
 import { Shield, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -22,6 +23,7 @@ export function AdminSidebar({
   className,
   onNavigate,
 }: AdminSidebarProps) {
+  const { admin } = useAuth();
   const pathname = usePathname();
 
   const isItemActive = (href: string) => {
@@ -35,7 +37,7 @@ export function AdminSidebar({
         className={cn(
           'relative flex flex-col h-full shrink-0 border-r border-border bg-card transition-all duration-200 select-none z-30',
           collapsed ? 'w-[68px]' : 'w-60',
-          className
+          className,
         )}
       >
         {/* Brand Header */}
@@ -45,7 +47,7 @@ export function AdminSidebar({
             onClick={onNavigate}
             className={cn(
               'flex items-center gap-2.5 overflow-hidden transition-all',
-              collapsed ? 'justify-center w-full' : ''
+              collapsed ? 'justify-center w-full' : '',
             )}
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold text-sm shadow-sm">
@@ -53,8 +55,12 @@ export function AdminSidebar({
             </div>
             {!collapsed && (
               <div className="flex flex-col truncate">
-                <span className="text-sm font-semibold tracking-tight text-foreground">估值助手</span>
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Admin Console</span>
+                <span className="text-sm font-semibold tracking-tight text-foreground">
+                  估值助手
+                </span>
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                  Admin Console
+                </span>
               </div>
             )}
           </Link>
@@ -73,6 +79,11 @@ export function AdminSidebar({
 
               <div className="space-y-0.5">
                 {group.items.map((item) => {
+                  if (
+                    item.href === '/operations/reminders' &&
+                    !admin?.permissions?.includes('config:write')
+                  )
+                    return null;
                   const active = isItemActive(item.href);
                   const Icon = item.icon;
 
@@ -86,10 +97,12 @@ export function AdminSidebar({
                         active
                           ? 'bg-primary text-primary-foreground shadow-sm'
                           : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                        collapsed && 'justify-center px-0'
+                        collapsed && 'justify-center px-0',
                       )}
                     >
-                      <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-primary-foreground' : '')} />
+                      <Icon
+                        className={cn('h-4 w-4 shrink-0', active ? 'text-primary-foreground' : '')}
+                      />
                       {!collapsed && <span className="truncate">{item.title}</span>}
                     </Link>
                   );
@@ -118,7 +131,10 @@ export function AdminSidebar({
             variant="ghost"
             size="sm"
             onClick={onToggleCollapsed}
-            className={cn('w-full h-8 text-xs text-muted-foreground', collapsed ? 'px-0 justify-center' : 'justify-start')}
+            className={cn(
+              'w-full h-8 text-xs text-muted-foreground',
+              collapsed ? 'px-0 justify-center' : 'justify-start',
+            )}
             title={collapsed ? '展开侧边栏' : '折叠侧边栏'}
           >
             {collapsed ? (

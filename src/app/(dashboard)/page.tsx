@@ -1,5 +1,6 @@
 'use client';
 
+import { ReminderMetrics } from '@/features/reminders/Overview';
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
@@ -131,6 +132,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Lower Dashboard Section: Health and Feature Snapshot */}
+      <ReminderMetrics home />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* System Health Summary */}
         <Card className="lg:col-span-7">
