@@ -49,4 +49,4 @@ pnpm build
 
 ## 订阅消息
 
-运营中心的 /operations/reminders 使用 Next.js rewrite 将 /api/admin/reminders 转发到 fund-assistant 仓库的 Vercel API。当前以 next.config.ts 的 BACKEND_API_URL 和管理员 Bearer JWT 为准。需先应用 reminder_delivery 与 nav_observations 并按后端 docs/features/admin-operations.md 设置调度。config:write 可查看统计和配置任务；用户、发送明细、测试和重试还需要 users:read、portfolio:read。测试会实际发出一条通知并占用当日名额。
+运营中心的 /operations/reminders 使用 Next.js rewrite 将 /api/admin/reminders 转发到 fund-assistant 仓库的 Vercel API。当前以 next.config.ts 的 BACKEND_API_URL 和管理员 Bearer JWT 为准。需先应用 reminder_delivery 与 nav_observations 并按后端 docs/features/admin-operations.md 设置调度。config:write 可查看统计和配置任务；用户、发送明细、测试和重试还需要 users:read、portfolio:read。单人测试可随时重复发起，任务停用时也可用。须非提审、授权有余额且有当天有效数据。每次成功扣一次，不占定时名额。测试失败请重新测试，定时失败仍限原交易日窗口内重试。

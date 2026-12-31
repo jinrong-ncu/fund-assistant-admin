@@ -93,7 +93,14 @@ export default function Reminders() {
   const save = useMutation({
     mutationFn: async (input: Change) => {
       if ('action' in input) {
-        const result = await apiClient.post<{ status: string }>(base + '/send', input);
+        const result = await apiClient.post<{ status: string; reason?: string | null; wx_code?: number | null }>(base + '/send', input);
+        if (input.action === 'test') {
+          if (result.status === 'blocked') return '提审中或订阅服务不可用';
+          if (result.status === 'skipped') return '请检查可用次数及是否有发送中或结果未知的记录';
+          if (result.status === 'sent') return '微信已接受发送请求，已扣 1 次';
+          if (result.status === 'unknown') return '结果未知，已预留次数，请勿重复发送';
+          if (result.reason) return (reasons[result.reason] || '发送失败') + (result.wx_code == null ? '' : '（微信错误码 ' + result.wx_code + '）');
+        }
         return statuses[result.status] || '请查看发送记录';
       }
       await apiClient.put(base, input);
@@ -166,7 +173,7 @@ export default function Reminders() {
     {
       header: '操作',
       cell: ({ row: { original: r } }) =>
-        r.status === 'failed' ? (
+        r.status === 'failed' && r.source !== 'test' ? (
           <Button
             size="sm"
             variant="outline"
@@ -336,7 +343,7 @@ export default function Reminders() {
                 disabled={!target || !overview.data.allowed || save.isPending}
                 onClick={() => setChange({ action: 'test', scene, userCode: target })}
               >
-                测试发送
+                立即测试
               </Button>
             </section>
           )}
@@ -361,9 +368,9 @@ export default function Reminders() {
         description={
           change && 'action' in change
             ? (change.action === 'test'
-                ? names[change.scene] + ' · ' + change.userCode + '，测试可在停用状态下执行。'
-                : '仅重试原交易日失败记录。') +
-              '只在任务时段内发送，成功会扣 1 次并占用当日名额。请确认已获得用户同意。'
+                ? names[change.scene] + ' · ' + change.userCode + '，立即使用当天真实数据发送。可重复测试，不占用定时名额。'
+                : '仅在原交易日任务时段内重试，成功占用当日名额。') +
+              '成功会扣 1 次授权。请确认已获得用户同意。'
             : change && 'enabled' in change
               ? names[change.scene] + (change.enabled ? '将按配置自动发送。' : '将暂停自动发送。')
               : ''
